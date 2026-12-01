@@ -1,9 +1,20 @@
-import java.util.*;
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
 
 public class Main {
+    static Warehouse warehouse = new Warehouse();
+    static Scanner scanner = new Scanner(System.in);
+
     public static void main(String[] args) {
-        Warehouse warehouse = new Warehouse();
-        Scanner scanner = new Scanner(System.in);
+            Path path = Path.of("spools.txt");
+            System.out.println(path.toAbsolutePath());
+            if (!loadSpools(path)){
+                return;
+            }
         while (true) {
             printMenu();
             int cmd = readIntInRange(scanner, "Выберите пункт", 0, 16);
@@ -44,6 +55,11 @@ public class Main {
                 break;
             }
 
+        }
+        try{
+            WarehouseFileStorage.saveToFile(path, warehouse.getSpools());
+        }catch (IOException e){
+            System.out.println("Ошибка сохранения");
         }
     }
 
@@ -374,5 +390,21 @@ public class Main {
         for (int i = 1; i <= warehouse.size(); i++) {
             System.out.println(warehouse.getSpool(i).toRow(i));
         }
+    }
+
+    static boolean loadSpools(Path path) {
+        try {
+            List<Spool> spools = WarehouseFileStorage.loadFromFile(path);
+            for (Spool spool : spools) {
+                warehouse.addSpool(spool);
+            }
+        } catch (NoSuchFileException e) {
+            System.out.println("Файл катушек пока не создан. Начинаем с пустого склада");
+            return true;
+        } catch (IOException | IllegalArgumentException e) {
+            System.out.println("Ошибка " + e);
+            return false;
+        }
+        return true;
     }
 }

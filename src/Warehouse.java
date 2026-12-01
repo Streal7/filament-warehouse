@@ -221,6 +221,10 @@ public class Warehouse {
         RemovalRecord removalRecord = new RemovalRecord(spool.getMaterial(), spool.getColor(), spool.getGramsLeft(), spool.getPricePerKg(), reason);
         removalRecords.add(removalRecord);
     }
+
+     List<Spool> getSpools(){
+        return new ArrayList<>(spools);
+    }
 }
 
 
