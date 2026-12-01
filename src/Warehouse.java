@@ -7,14 +7,8 @@ public class Warehouse {
     private final List<RemovalRecord> removalRecords = new ArrayList<>();
 
     Warehouse() {
-        spools.add(new Spool("PLA", "Белый", 850, 1500));
-        spools.add(new Spool("PETG", "Черный", 120.5, 1800));
-        spools.add(new Spool("PLA", "Красный", 1000, 1500));
-        spools.add(new Spool("TPU", "Прозрачный", 60, 2500));
-        spools.add(new Spool("PLA", "синий", 100, 1500));
-        spools.add(new Spool("PLA", "Белый", 850, 1500));
-    }
 
+    }
 
     double totalUsed() {
         double sum = 0;

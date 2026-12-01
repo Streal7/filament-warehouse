@@ -8,7 +8,8 @@ public class SpoolTest {
     }
 
     public static void main(String[] args) {
-        Warehouse warehouse = new Warehouse();
+        Warehouse warehouse = createTestWarehouse();
+
         check("getSpool(0) -> null", warehouse.getSpool(0) == null);
         check("getSpool(7) -> null", warehouse.getSpool(7) == null);
         check("gramsByMaterial(\"PLA\") ожидаем 2800", approxEquals(warehouse.gramsByMaterial("PLA"), 2800, 0.001));
@@ -68,7 +69,7 @@ public class SpoolTest {
         check("totalValue 5266,9 + 1700 = 6966.9", approxEquals(warehouse.totalValue(), 6966.9, 0.001));
         check("проверка \"abs\" без учета регистра gramsByMaterial == 1500", approxEquals(warehouse.gramsByMaterial("ABS"), 1500, 0.001));
         //Тесты удаления катушки
-        Warehouse warehouse1 = new Warehouse();
+        Warehouse warehouse1 = createTestWarehouse();
         check("Удалить катушку №1 --> true", warehouse1.removeSpool(1, RemovalReason.USED_UP));
         check("size() --> 5", warehouse1.size() == 5);
         check("getSpool(1).getMaterial() --> PETG", warehouse1.getSpool(1).getMaterial().equals("PETG"));
@@ -86,7 +87,7 @@ public class SpoolTest {
         check("getSpool(1) -- > false", warehouse1.getSpool(1) == null);
         check("removeSpool(1) -- > false", !warehouse1.removeSpool(1, RemovalReason.USED_UP));
         //Тесты удаления пустых катушек
-        Warehouse warehouse2 = new Warehouse();
+        Warehouse warehouse2 = createTestWarehouse();
         check("countEmpty() --> 0", warehouse2.countEmpty() == 0);
         check("getSpool(1) spend 850 ", warehouse2.getSpool(1).spend(850));
         check("removeEmpty() == 1", warehouse2.removeEmpty() == 1);
@@ -120,7 +121,7 @@ public class SpoolTest {
         warehouse2.removeSpool(1, RemovalReason.USED_UP);
         check("size() --> 0", warehouse2.size() == 0);
         check("removeEmpty() --> 0", warehouse2.removeEmpty() == 0);
-        Warehouse warehouse3 = new Warehouse();
+        Warehouse warehouse3 = createTestWarehouse();
         check("Заканчивается у одной катушки", warehouse3.lowSpools().size() == 1);
         Map<Integer, Spool> lowWarehouse = warehouse3.lowSpools();
         check("Ключ 4 есть в lowSpools", lowWarehouse.containsKey(4));
@@ -131,7 +132,7 @@ public class SpoolTest {
         check("Заканчивается у двух катушек", warehouse3.lowSpools().size() == 2);
         check("На пустом складе не равно null", warehouse1.lowSpools() != null);
         check("warehouse1.lowSpools().isEmpty()", warehouse1.lowSpools().isEmpty());
-        Warehouse warehouse4 = new Warehouse();
+        Warehouse warehouse4 = createTestWarehouse();
         check("materialReport(PLA) --> 2800", approxEquals(2800, warehouse4.materialReport().getOrDefault("PLA", -1.0), 0.001));
         check("materialReport(PETG) --> 120.5", approxEquals(120.5, warehouse4.materialReport().getOrDefault("PETG", -1.0), 0.001));
         check("materialReport(TPU) --> 60", approxEquals(60, warehouse4.materialReport().getOrDefault("TPU", -1.0), 0.001));
@@ -143,7 +144,7 @@ public class SpoolTest {
         warehouse4.getSpool(4).spend(60);
         check("materialReport(TPU) --> 0.00", approxEquals(0.00, warehouse4.materialReport().getOrDefault("TPU", -1.0), 0.001));
         check("Тест на количество ключей --> 3", warehouse4.materialReport().size() == 3);
-        Warehouse warehouse5 = new Warehouse();
+        Warehouse warehouse5 = createTestWarehouse();
         warehouse5.getSpool(1).spend(800);
         warehouse5.getSpool(6).spend(800);
         Map<Integer, Spool> lowWarehouse5 = warehouse5.lowSpools();
@@ -158,7 +159,7 @@ public class SpoolTest {
         warehouse5.removeSpool(1, RemovalReason.USED_UP);
         check("spoolCountByMaterial() PLA после удаления 1 катушки -- > 3", warehouse5.spoolCountByMaterial().getOrDefault("PLA", -1) == 3);
         check("Тест на количество ключей spoolCountByMaterial --> 3", warehouse4.spoolCountByMaterial().size() == 3);
-        Warehouse warehouse6 = new Warehouse();
+        Warehouse warehouse6 = createTestWarehouse();
         check("порог 200 → contains PETG", warehouse6.materialsBelow(200).containsKey("PETG"));
         check("порог 200 → contains TPU", warehouse6.materialsBelow(200).containsKey("TPU"));
         check("порог 200 -> PETG и TPU, 2 ключа", warehouse6.materialsBelow(200).size() == 2);
@@ -186,7 +187,7 @@ public class SpoolTest {
         check("writeOff.getPricePerKg() --> 1500", approxEquals(1500.00, writeOff.getPricePerKg(), 0.001));
         check("writeOff.cost(800,1500) --> 1200", approxEquals(writeOff.cost(), 1200, 0.001));
         check("writeOff2.cost() --> 216.9", approxEquals(216.9, writeOff2.cost(), 0.001));
-        Warehouse warehouse7 = new Warehouse();
+        Warehouse warehouse7 = createTestWarehouse();
         check("spendFilament(1, 800) --> true", warehouse7.spendFilament(1, 800));
         List<WriteOff> records = warehouse7.getSpendRecords();
         check("в журнале одна запись", records.size() == 1);
@@ -199,14 +200,14 @@ public class SpoolTest {
         check("списание было именно по катушке 1", approxEquals(warehouse7.getSpool(1).getGramsLeft(), 50.00, 0.001));
         records.clear();
         check("clear() не меняет журнал", warehouse7.getSpendRecords().size() == 1);
-        Warehouse warehouse8 = new Warehouse();
+        Warehouse warehouse8 = createTestWarehouse();
         check("warehouse8.spendFilament(1,800) --> true", warehouse8.spendFilament(1, 800));
         check("Удаление катушки --> true", warehouse8.removeSpool(1, RemovalReason.USED_UP));
         check("warehouse8.materialUsedReport(PLA) --> 800", approxEquals(800.00, warehouse8.materialUsedReport().getOrDefault("PLA", -1.00), 0.001));
         check("warehouse8.totalUsed(PLA) --> 800", approxEquals(800.00, warehouse8.totalUsed(), 0.001));
         check("Списаний нет отчет пуст", new Warehouse().materialUsedReport().isEmpty());
 
-        Warehouse warehouse9 = new Warehouse();
+        Warehouse warehouse9 = createTestWarehouse();
         check("mostUsedMaterial списаний нет --> null", warehouse9.mostUsedMaterial() == null);
         warehouse9.spendFilament(2, 100);
         warehouse9.spendFilament(1, 50);
@@ -215,7 +216,7 @@ public class SpoolTest {
         warehouse9.spendFilament(1, 50);
         check("mostUsedMaterial() первый по алфавиту из двух одинаковых --> PETG", "PETG".equals(warehouse9.mostUsedMaterial()));
 
-        Warehouse warehouse10 = new Warehouse();
+        Warehouse warehouse10 = createTestWarehouse();
         Map<String, List<WriteOff>> groups = warehouse10.writeOffsByMaterial();
         check("Если список списаний пуст возвращаем пустой Map", groups.isEmpty());
         warehouse10.spendFilament(1, 100);
@@ -233,7 +234,7 @@ public class SpoolTest {
         groups = warehouse10.writeOffsByMaterial();
         check("warehouse10.writeOffsByMaterial().get(\"PLA\").clear() не меняет список", groups.containsKey("PLA") && groups.get("PLA").size() == 2);
         check("TPU: = одна запись 10 г", groups.containsKey("TPU") && groups.get("TPU").size() == 1 && approxEquals(10, groups.get("TPU").get(0).getGrams(), 0.001));
-        Warehouse warehouse11 = new Warehouse();
+        Warehouse warehouse11 = createTestWarehouse();
         check("color \"синий\" --> \"Синий\"", "Синий".equals(new Spool("PLA", "синий", 100, 1500).getColor()));
         check("color \"СИНИЙ\" --> \"Синий\"", "Синий".equals(new Spool("PLA", "СИНИЙ", 100, 1500).getColor()));
         check("color \"  синий  \" --> \"Синий\"", "Синий".equals(new Spool("PLA", "  синий  ", 100, 1500).getColor()));
@@ -353,7 +354,7 @@ public class SpoolTest {
         check("defect.lossCost() --> 900.0", approxEquals(defect.lossCost(), 900, 0.001));
         RemovalRecord usedUp = new RemovalRecord("PLA", "Белый", 10, 1500, RemovalReason.USED_UP);
         check("RemovalRecord(USED_UP, 10 г).lossCost() --> 0", approxEquals(usedUp.lossCost(), 0, 0.001));
-        Warehouse warehouse12 = new Warehouse();
+        Warehouse warehouse12 = createTestWarehouse();
         check("removeSpool(1, DEFECT) --> true", warehouse12.removeSpool(1, RemovalReason.DEFECT));
         List<RemovalRecord> removals = warehouse12.getRemovalRecords();
         check("журнал удалений: одна запись", removals.size() == 1);
@@ -374,13 +375,11 @@ public class SpoolTest {
         }
         check("removeSpool(1, null) --> IllegalArgumentException", thrown);
         check("после removeSpool(1, null) размер склада --> 5", warehouse12.size() == 5);
-
         check("брак не попал в расход: totalUsed() --> 0", approxEquals(warehouse12.totalUsed(), 0, 0.001));
 
         warehouse12.getRemovalRecords().clear();
         check("clear() копии не меняет журнал: 1 запись", warehouse12.getRemovalRecords().size() == 1);
-
-        Warehouse warehouse13 = new Warehouse();
+        Warehouse warehouse13 = createTestWarehouse();
         warehouse13.spendFilament(4, 60);
         check("warehouse13: removeEmpty() --> 1", warehouse13.removeEmpty() == 1);
         List<RemovalRecord> removals13 = warehouse13.getRemovalRecords();
@@ -393,7 +392,7 @@ public class SpoolTest {
         check("warehouse13: removeSpool(1, USED_UP) --> true", warehouse13.removeSpool(1, RemovalReason.USED_UP));
         check("warehouse13: USED_UP с остатком 850 г не потеря: lossGrams() --> 0", approxEquals(warehouse13.lossGrams(), 0, 0.001));
         check("warehouse13: lossCost() --> 0", approxEquals(warehouse13.lossCost(), 0, 0.001));
-        Warehouse warehouse14 = new Warehouse();
+        Warehouse warehouse14 = createTestWarehouse();
         check("warehouse14.hasLosses() --> false", !warehouse14.hasLosses());
         warehouse14.spendFilament(4, 60);
         warehouse14.removeEmpty();
@@ -413,4 +412,14 @@ public class SpoolTest {
         return Math.abs(a - b) <= v;
     }
 
+    private static Warehouse createTestWarehouse() {
+        Warehouse warehouse = new Warehouse();
+        warehouse.addSpool(new Spool("PLA", "Белый", 850, 1500));
+        warehouse.addSpool(new Spool("PETG", "Черный", 120.5, 1800));
+        warehouse.addSpool(new Spool("PLA", "Красный", 1000, 1500));
+        warehouse.addSpool(new Spool("TPU", "Прозрачный", 60, 2500));
+        warehouse.addSpool(new Spool("PLA", "синий", 100, 1500));
+        warehouse.addSpool(new Spool("PLA", "Белый", 850, 1500));
+        return warehouse;
+    }
 }
