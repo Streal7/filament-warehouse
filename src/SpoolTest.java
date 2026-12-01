@@ -1,3 +1,7 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
@@ -7,7 +11,7 @@ public class SpoolTest {
         System.out.println((passed ? "✅ " : "❌ ") + name);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Warehouse warehouse = createTestWarehouse();
 
         check("getSpool(0) -> null", warehouse.getSpool(0) == null);
@@ -403,8 +407,44 @@ public class SpoolTest {
         check("readRemovalReason(\"3\\n\") --> USED_UP", Main.readRemovalReason(new Scanner("3\n")) == (RemovalReason.USED_UP));
         check("readRemovalReason(\"abc\\n2\\n\") --> BROKEN", Main.readRemovalReason(new Scanner("abc\n2\n")) == (RemovalReason.BROKEN));
         check("readRemovalReason(\"0\\n4\\n1\\n\") --> DEFECT", Main.readRemovalReason(new Scanner("0\n4\n1\n")) == (RemovalReason.DEFECT));
-
-
+        check("соответствие формата записи в файл", "PLA|Белый|850.0|1500.0".equals(WarehouseFileStorage.encode(new Spool("PLA", "Белый", 850, 1500))));
+        Spool expectedSpool = new Spool("PLA", "Белый", 850.0005, 1500);
+        Spool actualSpool = WarehouseFileStorage.decode(WarehouseFileStorage.encode(expectedSpool));
+        check("Соответствие материала исходной катушки и после encode/decode", actualSpool.getMaterial().equals(expectedSpool.getMaterial()));
+        check("Соответствие цвета исходной катушки и после encode/decode", actualSpool.getColor().equals(expectedSpool.getColor()));
+        check("Соответствие веса исходной катушки и после encode/decode", actualSpool.getGramsLeft() == expectedSpool.getGramsLeft());
+        check("Соответствие цены исходной катушки и после encode/decode", actualSpool.getPricePerKg() == expectedSpool.getPricePerKg());
+        thrown = false;
+        try {
+            WarehouseFileStorage.decode("PLA|Белый|150.00");
+        } catch (IllegalArgumentException e) {
+            thrown = true;
+        }
+        check("Восстановление катушки с неполными данными --> IAE", thrown);
+        Spool whiteSpool = new Spool("PLA", "Белый", 850.0005, 1500);
+        Spool redSpool = new Spool("PETG", "Красный", 700, 1200);
+        List<Spool> spools = new ArrayList<>();
+        spools.add(whiteSpool);
+        spools.add(redSpool);
+        Path path = Files.createTempFile("Warehouse-test-", ".txt");
+        try {
+            WarehouseFileStorage.saveToFile(path, spools);
+            List<Spool> loadedSpools = WarehouseFileStorage.loadFromFile(path);
+            boolean sameSize = spools.size() == loadedSpools.size();
+            check("Соответствие размера сохраняемого и загруженного", sameSize);
+            if (sameSize) {
+                for (int i = 0; i < spools.size(); i++) {
+                    Spool expected = spools.get(i);
+                    Spool actual = loadedSpools.get(i);
+                    check("Проверка соответствия записанного в файл и сохраненного значения " + (i + 1) + " строка поле материал", expected.getMaterial().equals(actual.getMaterial()));
+                    check("Проверка соответствия записанного в файл и сохраненного значения " + (i + 1) + " строка поле цвет", expected.getColor().equals(actual.getColor()));
+                    check("Проверка соответствия записанного в файл и сохраненного значения " + (i + 1) + " строка поле вес", expected.getGramsLeft() == actual.getGramsLeft());
+                    check("Проверка соответствия записанного в файл и сохраненного значения " + (i + 1) + " строка поле цена", expected.getPricePerKg() == actual.getPricePerKg());
+                }
+            }
+        } finally {
+            Files.deleteIfExists(path);
+        }
     }
 
 
